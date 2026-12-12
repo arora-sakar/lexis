@@ -1182,8 +1182,8 @@
               </p>
               <button class="btn-primary" id="btnStartPrimary" type="button">Start Game</button>
               <button class="btn-secondary" id="btnStartFresh" type="button" style="display:none;">Play Fresh Random Run</button>
-              <div class="overlay-hint">
-                Tap Word Bar or press <strong>Enter / Space</strong> to submit<br />
+              <div class="overlay-hint" id="startHint">
+                Click Word Bar or press <strong>Enter / Space</strong> to submit<br />
                 <strong>Backspace</strong> undoes &middot; <strong>Esc</strong> / Right-click clears
               </div>
             </div>
@@ -1258,11 +1258,11 @@
         </button>
       </div>
 
-      <ul class="rules-list">
-        <li><strong>Freeform Selection:</strong> Tap any tiles anywhere on the board (no adjacency needed!) in exact spelling order to build a word of <strong>3+ letters</strong>.</li>
-        <li><strong>Real-Time Gravity:</strong> Letters drop straight down in random open columns and never pause. Clear words to make upper tiles cascade down!</li>
-        <li><strong>Quick Edits:</strong> Tap the last selected tile (or <span class="kbd">Backspace</span>) to undo. Tap an earlier tile to trim back to it. <span class="kbd">Esc</span> or Right-Click clears all.</li>
-        <li><strong>Submit:</strong> Tap the Word Bar, hit <span class="kbd">&#10003;</span>, or press <span class="kbd">Enter</span> / <span class="kbd">Space</span>.</li>
+      <ul class="rules-list" id="rulesList">
+        <li><strong>Freeform Selection:</strong> Click any tiles anywhere on the board (no adjacency needed!) in exact spelling order to build a word of <strong>3+ letters</strong>.</li>
+        <li><strong>Real-Time Gravity:</strong> The board starts with 3 pre-filled rows, and new letters drop in real time without pausing. Clear words to make upper tiles cascade down!</li>
+        <li><strong>Quick Edits:</strong> Click the last selected tile or press <span class="kbd">Backspace</span> to undo. Click an earlier tile to trim back to it. <span class="kbd">Esc</span> or Right-Click clears all.</li>
+        <li><strong>Submit:</strong> Click the bottom Word Bar, hit <span class="kbd">&#10003;</span>, or press <span class="kbd">Enter</span> / <span class="kbd">Space</span>.</li>
         <li><strong>Level Up:</strong> Every <strong>5 words cleared</strong> raises the level and fall speed. Don't let all 8 columns reach the top!</li>
       </ul>
 
@@ -1794,6 +1794,7 @@
         startOverlay: document.getElementById('startOverlay'),
         friendSeedBadge: document.getElementById('friendSeedBadge'),
         startSubtitle: document.getElementById('startSubtitle'),
+        startHint: document.getElementById('startHint'),
         btnStartPrimary: document.getElementById('btnStartPrimary'),
         btnStartFresh: document.getElementById('btnStartFresh'),
 
@@ -1806,6 +1807,7 @@
         seedChip: document.getElementById('seedChip'),
 
         rulesModal: document.getElementById('rulesModal'),
+        rulesList: document.getElementById('rulesList'),
         btnCloseRules: document.getElementById('btnCloseRules'),
         btnRulesDone: document.getElementById('btnRulesDone'),
 
@@ -3073,6 +3075,54 @@
         showToast(ok ? `Challenge link copied (${state.seed})` : `Seed: ${state.seed}`);
       });
 
+      // Device-Aware Documentation (Desktop vs. Mobile)
+      function isMobileDevice() {
+        const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        const noHover = window.matchMedia && window.matchMedia('(hover: none)').matches;
+        const narrowTouch = window.matchMedia && window.matchMedia('(max-width: 768px)').matches &&
+          ('ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0);
+        const mobileUA = typeof navigator !== 'undefined' &&
+          /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+        return Boolean((coarse && noHover) || coarse || narrowTouch || mobileUA);
+      }
+
+      function applyDeviceDocs() {
+        const mobile = isMobileDevice();
+
+        if (!urlSeed) {
+          els.startSubtitle.textContent = mobile
+            ? 'Letters fall in real time. Tap any tiles on the board in order to spell 3+ letter words before the columns top out.'
+            : 'Letters fall in real time. Click any tiles on the board in order to spell 3+ letter words before the columns top out.';
+        }
+
+        els.startHint.innerHTML = mobile
+          ? 'Tap the bottom Word Bar or <strong>&#10003;</strong> to submit<br />Tap last tile to undo &middot; Tap <strong>&#10005;</strong> to clear'
+          : 'Click the bottom Word Bar or press <strong>Enter / Space</strong> to submit<br /><strong>Backspace</strong> undoes &middot; <strong>Esc</strong> or Right-click clears';
+
+        els.wordPlaceholder.textContent = mobile
+          ? 'Tap letters to build a word...'
+          : 'Click letters to build a word...';
+
+        els.btnClearWord.title = mobile ? 'Clear word' : 'Clear word (Esc / Right-click)';
+        els.btnSubmitWord.title = mobile ? 'Submit word' : 'Submit word (Enter / Space)';
+
+        els.rulesList.innerHTML = mobile
+          ? [
+              '<li><strong>Freeform Selection:</strong> Tap any tiles anywhere on the board (no adjacency needed!) in exact spelling order to build a word of <strong>3+ letters</strong>.</li>',
+              '<li><strong>Real-Time Gravity:</strong> The board starts with 3 pre-filled rows, and new letters drop in real time without pausing. Clear words to make upper tiles cascade down!</li>',
+              '<li><strong>Quick Edits:</strong> Tap the last selected tile to undo. Tap an earlier selected tile to trim back to it. Tap <span class="kbd">&#10005;</span> on the bottom bar to clear all.</li>',
+              '<li><strong>Submit:</strong> Tap the bottom Word Bar or the green <span class="kbd">&#10003;</span> button to submit your word.</li>',
+              '<li><strong>Level Up:</strong> Every <strong>5 words cleared</strong> raises the level and fall speed. Don\'t let all 8 columns reach the top!</li>'
+            ].join('')
+          : [
+              '<li><strong>Freeform Selection:</strong> Click any tiles anywhere on the board (no adjacency needed!) in exact spelling order to build a word of <strong>3+ letters</strong>.</li>',
+              '<li><strong>Real-Time Gravity:</strong> The board starts with 3 pre-filled rows, and new letters drop in real time without pausing. Clear words to make upper tiles cascade down!</li>',
+              '<li><strong>Quick Edits:</strong> Click the last selected tile or press <span class="kbd">Backspace</span> to undo. Click an earlier tile to trim back to it. Press <span class="kbd">Esc</span> or <strong>Right-Click</strong> anywhere to clear.</li>',
+              '<li><strong>Submit:</strong> Click the bottom Word Bar, hit <span class="kbd">&#10003;</span>, or press <span class="kbd">Enter</span> / <span class="kbd">Space</span>.</li>',
+              '<li><strong>Level Up:</strong> Every <strong>5 words cleared</strong> raises the level and fall speed. Don\'t let all 8 columns reach the top!</li>'
+            ].join('');
+      }
+
       // Start Overlay Actions (including Friend's Seed challenge)
       function configureStartOverlay() {
         if (urlSeed) {
@@ -3087,6 +3137,7 @@
           els.btnStartPrimary.textContent = 'Start Game';
           els.btnStartFresh.style.display = 'none';
         }
+        applyDeviceDocs();
       }
 
       els.btnStartPrimary.addEventListener('click', () => {
@@ -3167,7 +3218,16 @@
 
       const ro = new ResizeObserver(() => resizeCanvas());
       ro.observe(els.boardStage);
-      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        applyDeviceDocs();
+      });
+      if (window.matchMedia) {
+        const pointerMq = window.matchMedia('(pointer: coarse)');
+        if (pointerMq && pointerMq.addEventListener) {
+          pointerMq.addEventListener('change', applyDeviceDocs);
+        }
+      }
       resizeCanvas();
 
       if (document.fonts && document.fonts.ready) {
